@@ -20,14 +20,25 @@ function doPost(request) {
   }
 
   const [year, month, day] = dateKey.split("-").map(Number);
+  let activeMonthYear;
+
+  try {
+    activeMonthYear = findActiveMonthYear(sheet);
+  } catch (error) {
+    return jsonResponse({ ok: false, error: error.message });
+  }
+
+  if (activeMonthYear.year !== year || activeMonthYear.month !== month) {
+    return jsonResponse({
+      ok: false,
+      error: `Sheet aktif di ${activeMonthYear.year}-${String(activeMonthYear.month).padStart(2, "0")}, bukan ${dateKey}`
+    });
+  }
+
   const headerRow = findHeaderRow(sheet, "KEBIASAAN HARIAN");
 
   if (!headerRow) {
     return jsonResponse({ ok: false, error: "Header KEBIASAAN HARIAN tidak ditemukan" });
-  }
-
-  if (sheet.getRange(4, 3).getValue() && Number(sheet.getRange(4, 3).getValue()) !== year) {
-    // The template stores the year in an existing merged section.
   }
 
   const numberValues = sheet.getRange(headerRow, 5, 1, 31).getValues()[0];
@@ -54,6 +65,39 @@ function doPost(request) {
   sheet.getRange(habitRow, 5 + dayColumn).setValue(completed);
 
   return jsonResponse({ ok: true, habitName, date: dateKey, completed });
+}
+
+function findActiveMonthYear(sheet) {
+  let year = null;
+  let month = null;
+  const preview = sheet.getRange(1, 1, 12, 12).getDisplayValues();
+
+  for (const row of preview) {
+    for (const value of row) {
+      const text = String(value).trim();
+      if (!year && /^20\d{2}$/.test(text)) year = Number(text);
+    }
+  }
+
+  for (let rowIndex = 0; rowIndex < preview.length; rowIndex++) {
+    for (const value of preview[rowIndex]) {
+      const text = String(value).trim();
+      if (/^([1-9]|1[0-2])$/.test(text)) {
+        const candidate = Number(text);
+        if (rowIndex >= 3 && rowIndex <= 6) {
+          month = candidate;
+          break;
+        }
+      }
+    }
+    if (month) break;
+  }
+
+  if (!year || !month) {
+    throw new Error(`Tidak dapat membaca tahun/bulan aktif dari sheet`);
+  }
+
+  return { year, month };
 }
 
 function findHeaderRow(sheet, text) {
