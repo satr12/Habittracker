@@ -561,7 +561,6 @@
     const STORAGE_KEY = "habit-tracker-v1";
     const SHEET_ID = "1hyjwvVTcLQEoC-dCbECJyEb88EugED1WSwjcLiQvim4";
     const SHEET_GID = "1779086482";
-    const APPS_SCRIPT_URL = "";
 
     const defaults = [
       { id: "hydrate", name: "Minum air 2 liter", color: "#72a7ff", completions: {}, streak: 6 },
@@ -672,7 +671,7 @@
         `;
 
         const check = row.querySelector(".check");
-        check.addEventListener("click", async () => {
+        check.addEventListener("click", () => {
           if (isDone) {
             delete habit.completions[dateKey];
           } else {
@@ -680,29 +679,7 @@
           }
           save();
           render();
-
-          if (!APPS_SCRIPT_URL) {
-            showSyncStatus("Checklist tersimpan di browser. Apps Script belum dihubungkan.", 5000);
-            return;
-          }
-
-          try {
-            const response = await fetch(APPS_SCRIPT_URL, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                habitName: habit.name,
-                date: dateKey,
-                completed: !isDone
-              })
-            });
-
-            const result = await response.json();
-            if (!result.ok) throw new Error(result.error || "Sheet menolak pembaruan");
-            showSyncStatus("Checklist diperbarui di Google Sheets.");
-          } catch (error) {
-            showSyncStatus(`Gagal memperbarui sheet: ${error.message || error}`, 6000);
-          }
+          showSyncStatus("Checklist tersimpan di perangkat ini.", 3000);
         });
 
         habitList.appendChild(row);
