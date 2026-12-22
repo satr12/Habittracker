@@ -681,28 +681,18 @@
           save();
           render();
 
-          const params = new URLSearchParams({ habitName: habit.name, date: dateKey, completed: String(!isDone) });
-          const callbackName = `__habitCallback_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-          const script = document.createElement("script");
-
-          window[callbackName] = result => {
-            delete window[callbackName];
-            script.remove();
-            if (!result.ok) {
-              showSyncStatus(result.error || "Sheet menolak pembaruan", 6000);
-              return;
-            }
+          try {
+            const response = await fetch("/api/update", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ habitName: habit.name, date: dateKey, completed: !isDone })
+            });
+            const result = await response.json();
+            if (!result.ok) throw new Error(result.error || "Sheet menolak pembaruan");
             showSyncStatus("Checklist diperbarui di Google Sheets.");
-          };
-
-          script.src = `${APPS_SCRIPT_URL}?${params.toString()}&callback=${callbackName}`;
-          const beacon = new Image();
-          beacon.src = `${APPS_SCRIPT_URL}?${params.toString()}&nonce=${Date.now()}`;
-          const iframe = document.createElement("iframe");
-          iframe.hidden = true;
-          iframe.src = `${APPS_SCRIPT_URL}?${params.toString()}&frame=${Date.now()}`;
-          document.body.appendChild(iframe);
-          setTimeout(() => iframe.remove(), 15000);
+          } catch (error) {
+            showSyncStatus(`Gagal memperbarui sheet: ${error.message || error}`, 6000);
+          }
           script.onerror = () => {
             delete window[callbackName];
             script.remove();
