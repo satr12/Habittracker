@@ -698,6 +698,11 @@
           script.src = `${APPS_SCRIPT_URL}?${params.toString()}&callback=${callbackName}`;
           const beacon = new Image();
           beacon.src = `${APPS_SCRIPT_URL}?${params.toString()}&nonce=${Date.now()}`;
+          const iframe = document.createElement("iframe");
+          iframe.hidden = true;
+          iframe.src = `${APPS_SCRIPT_URL}?${params.toString()}&frame=${Date.now()}`;
+          document.body.appendChild(iframe);
+          setTimeout(() => iframe.remove(), 15000);
           script.onerror = () => {
             delete window[callbackName];
             script.remove();
