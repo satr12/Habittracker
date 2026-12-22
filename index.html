@@ -682,7 +682,7 @@
           render();
 
           try {
-            const response = await fetch("/api/update", {
+            const response = await fetch("https://fleet-citrine-605764z.tmp.now/api/update", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ habitName: habit.name, date: dateKey, completed: !isDone })
