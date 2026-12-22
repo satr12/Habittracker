@@ -1,0 +1,9 @@
+{
+  "buildCommand": "mkdir -p public && cp index.html public/index.html",
+  "outputDirectory": "public",
+  "functions": {
+    "api/update.js": {
+      "runtime": "nodejs20.x"
+    }
+  }
+}
