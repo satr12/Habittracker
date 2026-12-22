@@ -123,5 +123,14 @@ function doGet(request) {
   const habitName = String(request.parameter.habitName || "").trim();
   const dateKey = String(request.parameter.date || "");
   const completed = String(request.parameter.completed || "false").toLowerCase() === "true";
-  return updateChecklist(habitName, dateKey, completed);
+  const result = updateChecklist(habitName, dateKey, completed);
+
+  const callback = String(request.parameter.callback || "").replace(/[^a-zA-Z0-9_$]/g, "");
+  if (callback) {
+    return ContentService
+      .createTextOutput(`${callback}(${JSON.stringify(result.getContent ? JSON.parse(result.getContent()) : result)})`)
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
+  return result;
 }

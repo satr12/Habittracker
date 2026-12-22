@@ -561,7 +561,7 @@
     const STORAGE_KEY = "habit-tracker-v1";
     const SHEET_ID = "1hyjwvVTcLQEoC-dCbECJyEb88EugED1WSwjcLiQvim4";
     const SHEET_GID = "1779086482";
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzUvM3dlywPvVUXKEEyO-UDRnTB4RHQk6rr3YvbeBqiBXQcp3tHYjbDQNGEHwlaleFUuQ/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxK9lZz6zKLabBjv_qcE_iJuRbtJc9agKOICq-vB8BrNLGsoTjpJA7LPSeFHuHTGelflQ/exec";
 
     const defaults = [
       { id: "hydrate", name: "Minum air 2 liter", color: "#72a7ff", completions: {}, streak: 6 },
@@ -681,15 +681,27 @@
           save();
           render();
 
-          try {
-            const params = new URLSearchParams({ habitName: habit.name, date: dateKey, completed: String(!isDone) });
-            const response = await fetch(`${APPS_SCRIPT_URL}?${params.toString()}`, { cache: "no-store" });
-            const result = await response.json();
-            if (!result.ok) throw new Error(result.error || "Sheet menolak pembaruan");
+          const params = new URLSearchParams({ habitName: habit.name, date: dateKey, completed: String(!isDone) });
+          const callbackName = `__habitCallback_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+          const script = document.createElement("script");
+
+          window[callbackName] = result => {
+            delete window[callbackName];
+            script.remove();
+            if (!result.ok) {
+              showSyncStatus(result.error || "Sheet menolak pembaruan", 6000);
+              return;
+            }
             showSyncStatus("Checklist diperbarui di Google Sheets.");
-          } catch (error) {
-            showSyncStatus(`Gagal memperbarui sheet: ${error.message || error}`, 6000);
-          }
+          };
+
+          script.src = `${APPS_SCRIPT_URL}?${params.toString()}&callback=${callbackName}`;
+          script.onerror = () => {
+            delete window[callbackName];
+            script.remove();
+            showSyncStatus("Gagal menghubungi Google Sheets.", 6000);
+          };
+          document.head.appendChild(script);
         });
 
         habitList.appendChild(row);
