@@ -696,6 +696,8 @@
           };
 
           script.src = `${APPS_SCRIPT_URL}?${params.toString()}&callback=${callbackName}`;
+          const beacon = new Image();
+          beacon.src = `${APPS_SCRIPT_URL}?${params.toString()}&nonce=${Date.now()}`;
           script.onerror = () => {
             delete window[callbackName];
             script.remove();
