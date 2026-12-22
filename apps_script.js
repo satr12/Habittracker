@@ -3,6 +3,10 @@ const SHEET_GID = 1779086482;
 
 function doPost(request) {
   const body = JSON.parse(request.postData.contents);
+  return updateChecklist(String(body.habitName || "").trim(), String(body.date || ""), Boolean(body.completed));
+}
+
+function updateChecklist(habitName, dateKey, completed) {
   const sheet = SpreadsheetApp.openById(SHEET_ID).getSheets().find(
     candidate => candidate.getSheetId() === SHEET_GID
   );
@@ -10,10 +14,6 @@ function doPost(request) {
   if (!sheet) {
     return jsonResponse({ ok: false, error: "Sheet tidak ditemukan" });
   }
-
-  const habitName = String(body.habitName || "").trim();
-  const dateKey = String(body.date || "");
-  const completed = Boolean(body.completed);
 
   if (!habitName || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
     return jsonResponse({ ok: false, error: "Data checklist tidak valid" });
@@ -112,4 +112,16 @@ function jsonResponse(value) {
   return ContentService
     .createTextOutput(JSON.stringify(value))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function testSheetAccess() {
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheets().find(candidate => candidate.getSheetId() === SHEET_GID);
+  return sheet ? sheet.getName() : "Sheet not found";
+}
+
+function doGet(request) {
+  const habitName = String(request.parameter.habitName || "").trim();
+  const dateKey = String(request.parameter.date || "");
+  const completed = String(request.parameter.completed || "false").toLowerCase() === "true";
+  return updateChecklist(habitName, dateKey, completed);
 }

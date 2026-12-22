@@ -561,6 +561,8 @@
     const STORAGE_KEY = "habit-tracker-v1";
     const SHEET_ID = "1hyjwvVTcLQEoC-dCbECJyEb88EugED1WSwjcLiQvim4";
     const SHEET_GID = "1779086482";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzUvM3dlywPvVUXKEEyO-UDRnTB4RHQk6rr3YvbeBqiBXQcp3tHYjbDQNGEHwlaleFUuQ/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzA10bpwOsTXpz_B1Aav0UDqkjEcWQW4whDOk2bTWxmup3y6O9mGCb5EN_6o36yxt3i/exec";
 
     const defaults = [
       { id: "hydrate", name: "Minum air 2 liter", color: "#72a7ff", completions: {}, streak: 6 },
@@ -671,7 +673,7 @@
         `;
 
         const check = row.querySelector(".check");
-        check.addEventListener("click", () => {
+        check.addEventListener("click", async () => {
           if (isDone) {
             delete habit.completions[dateKey];
           } else {
@@ -679,7 +681,16 @@
           }
           save();
           render();
-          showSyncStatus("Checklist tersimpan di perangkat ini.", 3000);
+
+          try {
+            const params = new URLSearchParams({ habitName: habit.name, date: dateKey, completed: String(!isDone) });
+            const response = await fetch(`${APPS_SCRIPT_URL}?${params.toString()}`, { cache: "no-store" });
+            const result = await response.json();
+            if (!result.ok) throw new Error(result.error || "Sheet menolak pembaruan");
+            showSyncStatus("Checklist diperbarui di Google Sheets.");
+          } catch (error) {
+            showSyncStatus(`Gagal memperbarui sheet: ${error.message || error}`, 6000);
+          }
         });
 
         habitList.appendChild(row);
